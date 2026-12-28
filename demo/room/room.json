@@ -1,0 +1,76 @@
+{
+ "format": 1,
+ "model": "room.glb",
+ "lights": [
+  {
+   "name": "lamp",
+   "file": "lamp.webp",
+   "scale": [
+    2.924237,
+    1.500016,
+    0.620757
+   ]
+  },
+  {
+   "name": "neon",
+   "file": "neon.webp",
+   "scale": [
+    7.772877,
+    0.529837,
+    2.596286
+   ]
+  },
+  {
+   "name": "pendant",
+   "file": "pendant.webp",
+   "scale": [
+    0.719035,
+    0.535811,
+    0.308306
+   ]
+  },
+  {
+   "name": "sky",
+   "file": "sky.webp",
+   "scale": [
+    0.965138,
+    1.409368,
+    1.626597
+   ]
+  },
+  {
+   "name": "sun",
+   "file": "sun.webp",
+   "scale": [
+    1.812507,
+    1.621626,
+    1.262436
+   ]
+  }
+ ],
+ "glow": {
+  "Shade": "lamp",
+  "Neon": "neon"
+ },
+ "exposure": 0.6,
+ "box": [
+  [
+   -2.5,
+   0.0,
+   -2.2
+  ],
+  [
+   2.5,
+   2.6,
+   2.2
+  ]
+ ],
+ "sky": {
+  "light": "sky",
+  "color": [
+   0.88,
+   1.184,
+   1.6
+  ]
+ }
+}
