@@ -6,6 +6,7 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 First release.
 
+- An example to copy into one file and open, with nothing to install.
 - Bake every light of a Blender scene by itself, with `blender/bake.py`.
 - Switch, dim and colour the baked lights in three.js, with `loadRoom`.
 - Reflections that follow the room's walls and the lights that are on.

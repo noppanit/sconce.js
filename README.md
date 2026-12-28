@@ -15,7 +15,7 @@
   [![TypeScript types included](https://img.shields.io/badge/types-included-3178c6)](src/index.d.ts)
   [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-4c8a3f)](LICENSE)
 
-  **[Live demo](https://noppanit.github.io/sconce.js/demo/)** · [Get started](#use-it) · [Options](#options) · [Limits](#good-to-know) · [Contribute](CONTRIBUTING.md)
+  **[Live demo](https://noppanit.github.io/sconce.js/demo/)** · [Get started](#try-it-in-one-minute) · [Options](#options) · [Limits](#good-to-know) · [Contribute](CONTRIBUTING.md)
 
   <a href="https://noppanit.github.io/sconce.js/demo/"><img src="assets/switching.webp" alt="One room fading from daylight to lamplight to neon" width="840"></a>
 </div>
@@ -35,7 +35,58 @@ evening  =  sun × 0  +  lamp × 1    +  neon × 0
 party    =  sun × 0  +  lamp × 0.3  +  neon × 1
 ```
 
-## Use it
+## Try it in one minute
+
+No install, no Blender. Copy this into a file called `index.html` and double-click it. Drag to look around, and press the buttons to switch the lights.
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<title>My first sconce.js room</title>
+<style>body { margin: 0 } nav { position: fixed; top: 16px; left: 16px } button { font: 16px system-ui; padding: 10px 16px; margin-right: 8px }</style>
+<nav></nav>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/src/index.js"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadRoom } from 'sconce';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(-1.2, 1.45, 2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.1, 0.95, -0.6);
+
+// A finished room to play with. Later, put the folder of your own room here.
+const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/demo/room', { renderer, scene });
+
+// One button for every light.
+for (const name of room.lights) {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.onclick = () => room.toggle(name);
+  document.querySelector('nav').append(button);
+}
+
+renderer.setAnimationLoop(() => { controls.update(); room.render(camera); });
+</script>
+```
+
+[See it running](https://noppanit.github.io/sconce.js/demo/hello.html), or play with every setting in the [full demo](https://noppanit.github.io/sconce.js/demo/).
+
+## Use your own room
 
 **1. Bake.** You need [Blender](https://www.blender.org/download/) 5.0 or newer and any scene with lights in it.
 

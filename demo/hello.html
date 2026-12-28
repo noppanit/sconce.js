@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>My first sconce.js room</title>
+<style>body { margin: 0 } nav { position: fixed; top: 16px; left: 16px } button { font: 16px system-ui; padding: 10px 16px; margin-right: 8px }</style>
+<nav></nav>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
+  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/src/index.js"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { loadRoom } from 'sconce';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+document.body.append(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 100);
+camera.position.set(-1.2, 1.45, 2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0.1, 0.95, -0.6);
+
+// A finished room to play with. Later, put the folder of your own room here.
+const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/demo/room', { renderer, scene });
+
+// One button for every light.
+for (const name of room.lights) {
+  const button = document.createElement('button');
+  button.textContent = name;
+  button.onclick = () => room.toggle(name);
+  document.querySelector('nav').append(button);
+}
+
+renderer.setAnimationLoop(() => { controls.update(); room.render(camera); });
+</script>
