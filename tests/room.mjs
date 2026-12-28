@@ -14,12 +14,16 @@ await withPage('demo/', async (page, errors) => {
     const only = (...on) => { for (const n of room.lights) room.set(n, on.includes(n)); };
     only(); out.offRests = await settle(); out.dark = mean(); only('neon'); await settle(); out.neon = mean(); only('lamp'); await settle(); out.lamp = mean();
     drawn = 0; room.toggle('lamp'); await run(3); out.woke = drawn;
+    // Switching over and over must not pile up old reflections.
+    await settle(); const held = renderer.info.memory.textures; for (let i = 0; i < 3; i++) { room.toggle('neon'); await settle(); } out.piled = renderer.info.memory.textures - held;
     only(...room.lights); await settle(); const ball = new THREE.Mesh(new THREE.SphereGeometry(.3), new THREE.MeshStandardMaterial({ color: '#fff' })); ball.position.set(0, 1.2, 0); scene.add(ball); room.include(ball); await settle(); out.lit = Boolean(ball.material.envMap);
-    const { geometries } = renderer.info.memory; room.dispose(); room.render(camera); out.freed = [geometries, renderer.info.memory.geometries, renderer.info.memory.textures];
+    // The computer takes the graphics card away and gives it back.
+    const before = mean(), card = renderer.getContext().getExtension('WEBGL_lose_context'); card.loseContext(); await new Promise(r => setTimeout(r, 100)); card.restoreContext(); await new Promise(r => setTimeout(r, 300)); out.backRests = await settle(); out.back = [before, mean()];
+    const { geometries } = renderer.info.memory; room.dispose(); room.render(camera); out.freed = [geometries, renderer.info.memory.geometries, renderer.info.memory.textures]; out.let = ball.material.envMap;
     out.missing = await import('bake-and-switch').then(m => m.loadRoom('nowhere', { renderer, scene })).catch(e => e.message); return out;
   });
-  assert.ok(got.rests && got.offRests, 'stops drawing at rest'); assert.ok(got.woke >= 2, 'wakes for a switch'); assert.ok(got.lit);
+  assert.ok(got.rests && got.offRests, 'stops drawing at rest'); assert.ok(got.woke >= 2, 'wakes for a switch'); assert.ok(got.lit); assert.equal(got.piled, 0, 'old reflections are freed'); assert.ok(got.backRests); got.back[0].forEach((v, k) => assert.ok(Math.abs(v - got.back[1][k]) < 1.5, `after losing the graphics card: ${got.back}`)); assert.equal(got.let, null);
   assert.ok(Math.max(...got.dark) < 2, `all off is dark: ${got.dark}`); assert.ok(got.day[1] > 90, `${got.day}`); assert.ok(got.neon[0] > 2 * got.neon[1], `neon is pink: ${got.neon}`); assert.ok(got.lamp[0] > got.lamp[2], `lamp is warm: ${got.lamp}`);
-  assert.ok(got.freed[1] < 5, `${got.freed}`); assert.match(got.missing, /room\.json could not be loaded \(404\)/);
+  assert.ok(got.freed[1] < 5 && got.freed[2] === 0, `${got.freed}`); if (process.env.SHOW) console.log(got.freed); assert.match(got.missing, /room\.json could not be loaded \(404\)/);
   assert.deepEqual(errors.filter(e => !/404/.test(e)), []); console.log('ok   room');
 });

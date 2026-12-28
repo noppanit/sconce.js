@@ -10,10 +10,11 @@
   "scripts": {
     "demo": "node demo/serve.mjs",
     "test": "node tests/run.mjs",
-    "test:blender": "blender -b --factory-startup --python-exit-code 1 -P tests/bake_test.py"
+    "test:blender": "blender -b --factory-startup --python-exit-code 1 -P tests/bake_test.py && blender -b --factory-startup --python-exit-code 1 -P tests/odd_test.py"
   },
   "keywords": ["three", "threejs", "lightmap", "baked-lighting", "global-illumination", "blender", "archviz", "webgl"],
   "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/noppanit/bake-and-switch.git" },
   "peerDependencies": { "three": ">=0.180.0" },
   "devDependencies": { "esbuild": "^0.25.0", "playwright-core": "^1.55.0", "three": "^0.180.0" }
 }

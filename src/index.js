@@ -57,6 +57,8 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
     if (backdrop) { const { x, y, z } = switches.now(sky.name); backdrop.image.data.set([sky.color.r * x, sky.color.g * y, sky.color.b * z, 1]); backdrop.needsUpdate = true; }
   };
   show();
+  const lost = () => { taken?.dispose(); taken = null; stale = reflections; picture?.wake(); };
+  renderer.domElement.addEventListener('webglcontextrestored', lost);
   const picture = sharpen ? createStill({ renderer, scene }) : null;
   const reflect = () => {
     if (!reflecting.size) return;
@@ -90,7 +92,7 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
       if (picture) picture.draw(camera, draw, busy || moving); else draw();
     },
     dispose() {
-      closed = true; scene.remove(model); if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); light.bakedLight.value.dispose();
+      closed = true; renderer.domElement.removeEventListener('webglcontextrestored', lost); scene.remove(model); for (const material of reflecting) { material.envMap = null; material.needsUpdate = true; } if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); light.bakedLight.value.dispose();
       model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } } });
     },
   };

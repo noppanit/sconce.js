@@ -17,17 +17,30 @@ export function fingerprint(scene, camera, extra = []) {
   let h = 2166136261;
   const bits = new Float32Array(1), whole = new Uint32Array(bits.buffer);
   const add = v => { bits[0] = v; h = Math.imul(h ^ whole[0], 16777619); h ^= h >>> 13; };
-  for (const v of extra) add(v);
+  // Numbers, switches, colours, small vectors and textures. Anything else is left out.
+  const value = v => {
+    if (typeof v === 'number') add(v); else if (typeof v === 'boolean') add(v ? 1 : 2); else if (!v) add(0);
+    else if (v.isColor) { add(v.r); add(v.g); add(v.b); } else if (v.isTexture) { add(v.id); add(v.version); }
+    else if (v.isVector2 || v.isVector3 || v.isVector4 || v.isEuler) { add(v.x); add(v.y); add(v.z ?? 0); add(v.w ?? 0); }
+  };
+  const planes = list => { for (const p of list ?? []) { value(p.normal); add(p.constant); } };
+  const buffer = b => { if (b) add((b.isInterleavedBufferAttribute ? b.data.version : b.version) + b.count / 1024); };
+  for (const v of extra) value(v);
   for (const v of camera.matrixWorld.elements) add(v); for (const v of camera.projectionMatrix.elements) add(v);
+  for (const v of [scene.background, scene.backgroundIntensity, scene.backgroundBlurriness, scene.backgroundRotation, scene.environment, scene.environmentIntensity, scene.environmentRotation]) value(v);
+  if (scene.fog) for (const v of Object.values(scene.fog)) value(v);
   const visit = o => {
     if (!o.visible) return;
-    add(o.id); for (const v of o.matrixWorld.elements) add(v);
-    if (o.geometry) add(o.geometry.id + (o.geometry.attributes.position?.version ?? 0) / 64);
-    if (o.intensity !== undefined) add(o.intensity);
+    add(o.id); add(o.layers.mask); for (const v of o.matrixWorld.elements) add(v);
+    if (o.geometry) { add(o.geometry.id); buffer(o.geometry.index); for (const a of Object.values(o.geometry.attributes)) buffer(a); add(o.geometry.drawRange.start); add(Math.min(o.geometry.drawRange.count, 1e9)); }
+    buffer(o.instanceMatrix); buffer(o.instanceColor); if (o.isInstancedMesh) add(o.count);
+    if (o.morphTargetInfluences) for (const v of o.morphTargetInfluences) add(v);
+    if (o.isLight) for (const v of Object.values(o)) value(v);
     for (const m of o.material ? [o.material].flat() : []) {
-      // three.js draws see-through, two-sided things in two goes and raises their version each time, though nothing changed.
-      add(m.id); if (!(m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass)) add(m.version); add(m.opacity); add(m.visible ? 1 : 0); if (m.color) { add(m.color.r); add(m.color.g); add(m.color.b); }
-      if (m.map) { add(m.map.id); add(m.map.version); } for (const u of Object.values(m.uniforms ?? {})) if (typeof u.value === 'number') add(u.value);
+      // three.js draws two-sided glass in two goes and raises its version each time, though nothing changed.
+      const twice = m.side === THREE.DoubleSide && (m.transparent || m.transmission > 0);
+      for (const [name, v] of Object.entries(m)) if (name !== 'version' || !twice) value(v);
+      planes(m.clippingPlanes); for (const u of Object.values(m.uniforms ?? {})) value(u.value);
     }
     for (const c of o.children) visit(c);
   };
@@ -36,7 +49,7 @@ export function fingerprint(scene, camera, extra = []) {
 }
 
 export function createStill({ renderer, scene, frames = FRAMES }) {
-  const size = new THREE.Vector2(), eye = new THREE.Camera(), corner = new THREE.Vector2();
+  const size = new THREE.Vector2(), eye = new THREE.OrthographicCamera(), corner = new THREE.Vector2();
   let taken = null, sum = null, page = null, count = 0, rest = 0, last = NaN;
   const paint = (material, to) => {
     page.material = material; const old = renderer.getRenderTarget(), auto = renderer.autoClear;
@@ -46,11 +59,11 @@ export function createStill({ renderer, scene, frames = FRAMES }) {
   };
   const plain = (fragmentShader, uniforms, more = {}) => new THREE.ShaderMaterial({ uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...more,
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader });
-  // Averaged as light, not as screen values, as a camera would.
-  const add = plain('varying vec2 vUv; uniform sampler2D map; uniform float share; void main() { vec3 c = texture2D(map, vUv).rgb; gl_FragColor = vec4(mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(.04045)))), share); }',
-    { map: { value: null }, share: { value: 1 } }, { transparent: true });
+  // Averaged as light, not as screen values, as a camera would. The canvas may be see-through, so its alpha is kept.
+  const add = plain('varying vec2 vUv; uniform sampler2D map; void main() { vec4 t = texture2D(map, vUv); vec3 c = t.rgb / max(t.a, 1e-4); gl_FragColor = vec4(mix(pow((c + .055) / 1.055, vec3(2.4)), c / 12.92, vec3(lessThanEqual(c, vec3(.04045)))) * t.a, t.a); }',
+    { map: { value: null } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor });
   // A little noise, under one step of an 8-bit screen, so that smooth walls do not show bands.
-  const show = plain('varying vec2 vUv; uniform sampler2D map; void main() { vec3 c = max(texture2D(map, vUv).rgb, 0.); c = mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(c + (n - .5) / 255., 1.); }',
+  const show = plain('varying vec2 vUv; uniform sampler2D map; void main() { vec4 t = max(texture2D(map, vUv), 0.); vec3 c = t.rgb / max(t.a, 1e-4); c = mix(1.055 * pow(c, vec3(1. / 2.4)) - .055, c * 12.92, vec3(lessThanEqual(c, vec3(.0031308)))); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4((c + (n - .5) / 255.) * t.a, t.a); }',
     { map: { value: null } });
   function fit() {
     renderer.getDrawingBufferSize(size);
@@ -63,14 +76,14 @@ export function createStill({ renderer, scene, frames = FRAMES }) {
   }
   const still = {
     get count() { return count; }, get done() { return count >= frames; },
-    dispose() { taken?.dispose(); sum?.dispose(); page?.geometry.dispose(); add.dispose(); show.dispose(); taken = sum = page = null; still.wake(); },
+    dispose() { renderer.domElement.removeEventListener('webglcontextrestored', still.wake); taken?.dispose(); sum?.dispose(); page?.geometry.dispose(); add.dispose(); show.dispose(); taken = sum = page = null; still.wake(); },
     /** Something changed that cannot be seen from the scene, such as a light. */
     wake() { count = rest = 0; },
     /** Draw this frame. `busy`: something moves by itself. */
     draw(camera, drawRoom, busy = false) {
       renderer.getDrawingBufferSize(size);
       camera.updateMatrixWorld(); if (!busy) scene.updateMatrixWorld(); // at rest nothing is drawn, which would do it
-      const now = busy ? NaN : fingerprint(scene, camera, [size.x, size.y]);
+      const now = busy ? NaN : fingerprint(scene, camera, [size.x, size.y, renderer.toneMapping, renderer.toneMappingExposure, ...renderer.clippingPlanes.flatMap(p => [p.normal, p.constant])]);
       if (now !== last) { last = now; still.wake(); }
       if (busy || rest < REST) { rest++; drawRoom(); return; }
       fit();
@@ -80,10 +93,12 @@ export function createStill({ renderer, scene, frames = FRAMES }) {
         if (camera.isPerspectiveCamera) { e[8] += 2 * x / size.x; e[9] += 2 * y / size.y; } else { e[12] += 2 * x / size.x; e[13] += 2 * y / size.y; }
         try { drawRoom(); } finally { [e[8], e[9], e[12], e[13]] = was; }
         renderer.copyFramebufferToTexture(taken, corner);
-        add.uniforms.share.value = 1 / ++count; paint(add, sum);
+        add.blendAlpha = 1 / ++count; paint(add, sum);
       }
       paint(show, null);
     },
   };
+  // The computer took the graphics card away for a moment: what was collected is gone.
+  renderer.domElement.addEventListener('webglcontextrestored', still.wake);
   return still;
 }
