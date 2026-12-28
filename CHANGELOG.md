@@ -9,4 +9,5 @@ First release.
 - Bake every light of a Blender scene by itself, with `blender/bake.py`.
 - Switch, dim and colour the baked lights in three.js, with `loadRoom`.
 - Reflections that follow the room's walls and the lights that are on.
+- The parts on their own, for rooms you baked yourself: `Switches`, `captureRoom`, `BOX_RAY`, `useBakedLight`, `useRoomBox`.
 - A sharper picture while nothing moves, also on its own as `createStill`.

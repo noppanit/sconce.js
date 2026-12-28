@@ -3,7 +3,7 @@ import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 export interface LightState { on: boolean; power: number; color: string }
 /** true or false, a strength (1 is as baked), or any of the three together. */
-export type LightChange = boolean | number | { on?: boolean; power?: number; color?: ColorRepresentation };
+export type LightChange = boolean | number | { on?: boolean; power?: number; color?: ColorRepresentation | [number, number, number] };
 
 export interface Room {
   model: Object3D;
@@ -50,5 +50,7 @@ export class Switches {
 }
 export function useBakedLight(material: MeshStandardMaterial, uniforms: { bakedLight: { value: Texture }; bakedPower: { value: Vector3[] }; bakedCount: { value: number } }): void;
 export function useRoomBox(material: Material, uniforms: { boxLow: { value: Vector3 }; boxHigh: { value: Vector3 }; boxFrom: { value: Vector3 } }): void;
+/** GLSL: vec3 boxRay(vec3 at, vec3 ray, vec3 low, vec3 high, vec3 from), to look up a capture from your own shader. */
+export const BOX_RAY: string;
 export function stackPictures(images: ImageBitmap[]): DataArrayTexture;
 export function captureRoom(renderer: WebGLRenderer, scene: Scene, from: Vector3, options?: { size?: number; near?: number; far?: number }): WebGLRenderTarget;

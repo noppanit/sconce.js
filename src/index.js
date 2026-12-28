@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stackPictures, Switches, useBakedLight } from './lights.js';
-import { captureRoom, useRoomBox } from './reflections.js';
+import { BOX_RAY, captureRoom, useRoomBox } from './reflections.js';
 import { createStill } from './still.js';
 
-export { captureRoom, createStill, stackPictures, Switches, useBakedLight, useRoomBox };
+export { BOX_RAY, captureRoom, createStill, stackPictures, Switches, useBakedLight, useRoomBox };
 
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 

@@ -3,12 +3,16 @@
 import * as THREE from 'three';
 import { swap } from './lights.js';
 
-const BOX = /* glsl */`
-varying vec3 vBoxAt; uniform vec3 boxLow, boxHigh, boxFrom;
-vec3 boxed( vec3 ray ) {
-  vec3 at = clamp( vBoxAt, boxLow + .01, boxHigh - .01 ), wall = max( ( boxHigh - at ) / ray, ( boxLow - at ) / ray );
-  return normalize( at + ray * min( min( wall.x, wall.y ), wall.z ) - boxFrom );
+/** For your own shaders: where to look in a capture taken at `from`, for a ray that leaves `at` in a room from `low` to `high`. */
+export const BOX_RAY = /* glsl */`
+vec3 boxRay( vec3 at, vec3 ray, vec3 low, vec3 high, vec3 from ) {
+  at = clamp( at, low + .01, high - .01 ); vec3 wall = max( ( high - at ) / ray, ( low - at ) / ray );
+  return normalize( at + ray * min( min( wall.x, wall.y ), wall.z ) - from );
 }
+`;
+const BOX = BOX_RAY + /* glsl */`
+varying vec3 vBoxAt; uniform vec3 boxLow, boxHigh, boxFrom;
+vec3 boxed( vec3 ray ) { return boxRay( vBoxAt, ray, boxLow, boxHigh, boxFrom ); }
 `;
 
 /** Let a material's reflections follow the room's walls. */
@@ -32,9 +36,10 @@ export function captureRoom(renderer, scene, from, { size = 256, near = .05, far
   const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), blur = new THREE.PMREMGenerator(renderer);
   const camera = cameras.get(renderer) ?? new THREE.CubeCamera(near, far, cube); cameras.set(renderer, camera);
   camera.renderTarget = cube; for (const eye of camera.children) { eye.near = near; eye.far = far; eye.updateProjectionMatrix(); }
-  const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel() };
+  const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), xr: renderer.xr.enabled };
   try {
+    renderer.xr.enabled = false; // in a headset these are still ordinary pictures
     camera.position.copy(from); camera.update(renderer, scene);
     return blur.fromCubemap(cube.texture);
-  } finally { renderer.setRenderTarget(old.target, old.face, old.level); blur.dispose(); cube.dispose(); }
+  } finally { renderer.setRenderTarget(old.target, old.face, old.level); renderer.xr.enabled = old.xr; blur.dispose(); cube.dispose(); }
 }

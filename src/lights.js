@@ -61,7 +61,10 @@ export class Switches {
     const { on, power, color } = typeof change === 'object' && change ? change : typeof change === 'boolean' ? { on: change } : { on: change > 0, power: change };
     if (power !== undefined) { if (!Number.isFinite(power) || power < 0) throw new Error(`The power of "${name}" has to be 0 or more, not ${power}`); light.power = power; }
     if (on !== undefined) light.on = Boolean(on);
-    if (color !== undefined) light.color.set(color);
+    if (Array.isArray(color)) { // as linear light, which may go beyond 1
+      if (color.length !== 3 || !color.every(v => Number.isFinite(v) && v >= 0)) throw new Error(`The colour of "${name}" has to be three numbers of 0 or more, not ${color}`);
+      light.color.setRGB(...color);
+    } else if (color !== undefined) light.color.set(color);
   }
   /** Colour and strength now, 1 being as baked. */
   now(name) { return this.#find(name).now; }

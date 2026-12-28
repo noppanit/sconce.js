@@ -134,6 +134,15 @@ const still = createStill({ renderer, scene });
 renderer.setAnimationLoop(() => still.draw(camera, () => renderer.render(scene, camera)));
 ```
 
+**The parts, for a room you baked yourself**
+
+| | |
+|---|---|
+| `Switches` | light strengths that fade, with a `Vector3` for each to use as a shader uniform. A colour may be `[r, g, b]` in linear light |
+| `captureRoom(renderer, scene, from)` | what is seen from one spot, blurred for every roughness |
+| `BOX_RAY` | GLSL that aims a reflection at the room's walls |
+| `useBakedLight`, `useRoomBox` | add the light or the reflections to one material |
+
 ## Good to know
 
 - Baked shadows stay where they were baked. Things you add or move get no baked shadow.
