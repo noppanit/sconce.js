@@ -21,8 +21,8 @@ await withPage('demo/', async (page, errors) => {
     const before = mean(), card = renderer.getContext().getExtension('WEBGL_lose_context'); card.loseContext(); await new Promise(r => setTimeout(r, 100)); card.restoreContext(); await new Promise(r => setTimeout(r, 300)); out.backRests = await settle(); out.back = [before, mean()];
     const { geometries } = renderer.info.memory; room.dispose(); room.render(camera); out.freed = [geometries, renderer.info.memory.geometries, renderer.info.memory.textures]; out.let = ball.material.envMap;
     // Opening and closing the room again leaves nothing more behind than the first time.
-    scene.remove(ball, pane); const lib = await import('bake-and-switch'), left = []; for (let i = 0; i < 2; i++) { const again = await lib.loadRoom('room', { renderer, scene }); for (let k = 0; k < 6; k++) { again.render(camera); await pause(); } again.dispose(); left.push(renderer.info.memory.textures); } out.left = left;
-    out.missing = await import('bake-and-switch').then(m => m.loadRoom('nowhere', { renderer, scene })).catch(e => e.message); return out;
+    scene.remove(ball, pane); const lib = await import('sconce'), left = []; for (let i = 0; i < 2; i++) { const again = await lib.loadRoom('room', { renderer, scene }); for (let k = 0; k < 6; k++) { again.render(camera); await pause(); } again.dispose(); left.push(renderer.info.memory.textures); } out.left = left;
+    out.missing = await import('sconce').then(m => m.loadRoom('nowhere', { renderer, scene })).catch(e => e.message); return out;
   });
   assert.ok(got.rests && got.offRests, 'stops drawing at rest'); assert.ok(got.woke >= 2, 'wakes for a switch'); assert.ok(got.lit); assert.equal(got.piled, 0, 'old reflections are freed'); assert.ok(got.backRests); got.back[0].forEach((v, k) => assert.ok(Math.abs(v - got.back[1][k]) < 1.5, `after losing the graphics card: ${got.back}`)); assert.equal(got.let, null);
   assert.ok(Math.max(...got.dark) < 2, `all off is dark: ${got.dark}`); assert.ok(got.day[1] > 90, `${got.day}`); assert.ok(got.neon[0] > 2 * got.neon[1], `neon is pink: ${got.neon}`); assert.ok(got.lamp[0] > got.lamp[2], `lamp is warm: ${got.lamp}`);

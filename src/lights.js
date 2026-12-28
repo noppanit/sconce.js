@@ -6,7 +6,7 @@ export const MOST = 32; // lights in one room
 
 /** Replace `from` in a three.js shader, and say so plainly if a new three.js no longer has it. */
 export function swap(code, from, to) {
-  if (!code.includes(from)) throw new Error(`bake-and-switch does not know this version of three.js (${THREE.REVISION}): no "${from.slice(0, 60)}"`);
+  if (!code.includes(from)) throw new Error(`sconce.js does not know this version of three.js (${THREE.REVISION}): no "${from.slice(0, 60)}"`);
   return code.replace(from, () => to);
 }
 

@@ -1,4 +1,4 @@
-# bake-and-switch
+# sconce.js
 
 **Baked lights you can switch.** Path-traced light looks real but is frozen into the picture. This keeps the look, and lets you turn each light on and off, dim it and change its colour, live in three.js.
 
@@ -14,8 +14,8 @@
 **1. Bake.** You need [Blender](https://www.blender.org/download/) 5.0 or newer and any scene with lights in it.
 
 ```bash
-npm install bake-and-switch three
-blender -b room.blend -P node_modules/bake-and-switch/blender/bake.py -- --out public/room
+npm install noppanit/sconce.js three
+blender -b room.blend -P node_modules/sconce/blender/bake.py -- --out public/room
 ```
 
 On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/MacOS/Blender` instead. The bake warns about colours and patterns that a glTF file cannot carry, and stops with a reason if something is wrong.
@@ -24,7 +24,7 @@ On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/M
 
 ```js
 import * as THREE from 'three';
-import { loadRoom } from 'bake-and-switch';
+import { loadRoom } from 'sconce';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(innerWidth, innerHeight);
@@ -103,7 +103,7 @@ function Room({ folder }) {
 **Only the sharp still picture**, for any scene, baked or not:
 
 ```js
-import { createStill } from 'bake-and-switch';
+import { createStill } from 'sconce';
 const still = createStill({ renderer, scene });
 renderer.setAnimationLoop(() => still.draw(camera, () => renderer.render(scene, camera)));
 ```

@@ -1,4 +1,4 @@
-"""Bake every light of a Blender scene by itself, for bake-and-switch.
+"""Bake every light of a Blender scene by itself, for sconce.js.
 
     blender -b room.blend -P bake.py -- --out public/room
 
@@ -20,7 +20,7 @@ import numpy as np
 from mathutils import Matrix
 
 
-OURS, MAIN = "bake-and-switch light", "bake-and-switch main"      # UV sets, by names nobody else uses
+OURS, MAIN = "sconce light", "sconce main"      # UV sets, by names nobody else uses
 
 
 def options():
@@ -117,7 +117,7 @@ def used_uvs(ob):
 
 
 def order_uvs(ob, used, main=MAIN):
-    """Keep the UV sets in use, with ours second: glTF counts them in order and bake-and-switch reads the second."""
+    """Keep the UV sets in use, with ours second: glTF counts them in order and sconce.js reads the second."""
     uvs, kept = ob.data.uv_layers, {}
     for name in used:
         kept[name] = np.empty(len(ob.data.loops) * 2, np.float32)

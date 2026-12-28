@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>bake-and-switch: baked lights you can switch</title>
+<title>sconce.js: baked lights you can switch</title>
 <style>
   * { box-sizing: border-box }
   body { margin: 0; height: 100dvh; overflow: hidden; background: #16130f; color: #f4efe6; font: 15px/1.4 system-ui, sans-serif }
@@ -19,11 +19,11 @@
   p { margin: 8px 0 0; font-size: 13px }
 </style>
 <form><h1>Baked lights you can switch</h1><div id="lights"></div><p id="note" role="status">Loading the room…</p></form>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "bake-and-switch": "../src/index.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/", "sconce": "../src/index.js" } }</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { loadRoom } from 'bake-and-switch';
+import { loadRoom } from 'sconce';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .05, 100);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); document.body.prepend(renderer.domElement);
@@ -42,7 +42,7 @@ try {
     label.append(on, name); row.append(label, power, color); document.querySelector('#lights').append(row);
     row.addEventListener('input', () => room.set(name, { on: on.checked, power: +power.value, color: color.value }));
   }
-  note.innerHTML = 'Every light was path-traced once in Blender. The page only adds them up. <a href="https://github.com/noppanit/bake-and-switch">Use it in your own scene</a>';
+  note.innerHTML = 'Every light was path-traced once in Blender. The page only adds them up. <a href="https://github.com/noppanit/sconce.js">Use it in your own scene</a>';
   renderer.setAnimationLoop(() => { look.update(); room.render(camera); });
   Object.assign(globalThis, { room, camera, look, renderer, scene, THREE });
 } catch (error) { note.textContent = 'The room could not be loaded. ' + error.message; throw error; }

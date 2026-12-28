@@ -1,5 +1,5 @@
 {
-  "name": "bake-and-switch",
+  "name": "sconce",
   "version": "0.1.0",
   "description": "Baked lights you can switch: dim, colour and toggle path-traced light in three.js, with real reflections.",
   "type": "module",
@@ -14,7 +14,7 @@
   },
   "keywords": ["three", "threejs", "lightmap", "baked-lighting", "global-illumination", "blender", "archviz", "webgl"],
   "license": "Apache-2.0",
-  "repository": { "type": "git", "url": "git+https://github.com/noppanit/bake-and-switch.git" },
+  "repository": { "type": "git", "url": "git+https://github.com/noppanit/sconce.js.git" },
   "peerDependencies": { "three": ">=0.180.0" },
   "devDependencies": { "esbuild": "^0.25.0", "playwright-core": "^1.55.0", "three": "^0.180.0" }
 }

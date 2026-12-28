@@ -15,7 +15,7 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
   if (!renderer || !scene) throw new Error('loadRoom needs { renderer, scene }');
   const base = folder.replace(/\/?$/, '/');
   const answer = await fetch(base + 'room.json'); if (!answer.ok) throw new Error(`${base}room.json could not be loaded (${answer.status}). Did blender/bake.py write to this folder?`);
-  const notes = await answer.json(); if (notes.format !== 1) throw new Error(`${base}room.json has format ${notes.format}; this version of bake-and-switch reads format 1`);
+  const notes = await answer.json(); if (notes.format !== 1) throw new Error(`${base}room.json has format ${notes.format}; this version of sconce.js reads format 1`);
   const bitmaps = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
   const [{ scene: model }, ...images] = await Promise.all([loader.loadAsync(base + notes.model), ...notes.lights.map(l => bitmaps.loadAsync(base + l.file))]);
   const switches = new Switches(notes.lights), light = { bakedLight: { value: stackPictures(images) }, bakedPower: { value: null }, bakedCount: { value: notes.lights.length } };
