@@ -35,10 +35,15 @@ await withPage('tests/picture.html', async (page, errors) => {
     // A see-through canvas stays see-through, and a reversed depth buffer works.
     { const { s } = room(), r = make({ alpha: true }); s.background = null; r.render(s, eye); const a = p => p.reduce((n, v, i) => n + (i % 4 === 3 ? v : 0), 0) / W / W, was = a(pixels(r)); run(r, s).step(60); out.alpha = [was, a(pixels(r))]; }
     { const { s } = room(), r = make({ reversedDepthBuffer: true }); const { still, step } = run(r, s); step(60); out.reversed = still.done && pixels(r)[4 * (W * W / 2 + W / 2)] > 100; }
+    // Something that plays is drawn every frame, a new size at once, and the camera is put back even when drawing fails.
+    { const { s } = room(), r = make(), { still, step } = run(r, s), straight = eye.projectionMatrix.elements.join(); step(60); let played = 0; for (let i = 0; i < 50; i++) still.draw(eye, () => { played++; r.render(s, eye); }, true);
+      out.played = [played, still.count]; step(60); r.setSize(W * 2, W * 2); out.resized = step(); let failed = 0; for (let i = 0; i < 9; i++) try { still.draw(eye, () => { if (still.count) throw new Error('lost'); r.render(s, eye); }); } catch { failed++; }
+      out.straight = failed > 0 && eye.projectionMatrix.elements.join() === straight; }
     return out;
   });
   assert.ok(got.done); assert.ok(got.fine[0] < .004 && got.fine[1] < .06, `averaged is off by ${got.fine}`); assert.ok(got.once[1] > .2, 'one frame alone is jagged');
   assert.equal(got.glass, 0, 'glass comes to rest'); assert.equal(got.idle, 0); assert.deepEqual(got.missed, [], 'changes that were not noticed');
   assert.ok(got.alpha[0] < 100 && Math.abs(got.alpha[0] - got.alpha[1]) < 3, `alpha ${got.alpha}`); assert.ok(got.reversed);
+  assert.deepEqual(got.played, [50, 0]); assert.equal(got.resized, 1, 'a new size is drawn at once'); assert.ok(got.straight, 'the camera is put back after a failure');
   assert.deepEqual(errors, []); console.log('ok   still');
 });

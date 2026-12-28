@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); before 1.0, a minor version may change how things are called.
 
+## 0.1.1
+
+- Reflections are aimed better on surfaces just outside the room's box.
+- The demo has moods, and the first example follows the size of the window.
+
 ## 0.1.0
 
 First release.

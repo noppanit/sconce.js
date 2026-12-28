@@ -50,7 +50,7 @@ No install, no Blender. Copy this into a file called `index.html` and double-cli
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/src/index.js"
+  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.1/src/index.js"
 } }
 </script>
 
@@ -70,7 +70,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0.1, 0.95, -0.6);
 
 // A finished room to play with. Later, put the folder of your own room here.
-const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.0/demo/room', { renderer, scene });
+const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.1.1/demo/room', { renderer, scene });
 
 // One button for every light.
 for (const name of room.lights) {
@@ -80,6 +80,11 @@ for (const name of room.lights) {
   document.querySelector('nav').append(button);
 }
 
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
 renderer.setAnimationLoop(() => { controls.update(); room.render(camera); });
 </script>
 ```

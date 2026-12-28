@@ -20,11 +20,15 @@ await withPage('tests/picture.html', async (page, errors) => {
     // Box projection: a mirror on the floor at the left shows the left wall's foot, not what is straight up from the middle.
     const red = new THREE.Mesh(new THREE.PlaneGeometry(.2, .2), new THREE.MeshBasicMaterial({ color: '#f00' })); red.position.set(.5, 0, .99); red.rotation.y = Math.PI; const dark = new THREE.Scene(); dark.add(red);
     const mirror = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0, envMap: lib.captureRoom(renderer, dark, new THREE.Vector3(0, 0, 0)).texture }); lib.useRoomBox(mirror, { boxLow: { value: new THREE.Vector3(-1, -1, -1) }, boxHigh: { value: new THREE.Vector3(1, 1, 1) }, boxFrom: { value: new THREE.Vector3() } });
-    const glass = quad(mirror); return { pairs, plain, lit, twice, under: read(glass, 24, 16), beside: read(glass, 6, 16) };
+    // Where a reflection aims: at the wall that the ray meets, and from a surface outside the box about where that surface is.
+    const aim = (x, y, z) => { const c = read(quad(new THREE.ShaderMaterial({ uniforms: { at: { value: new THREE.Vector3(x, y, z) } }, vertexShader: 'void main() { gl_Position = vec4( position.xy, 0., 1. ); }',
+      fragmentShader: `uniform vec3 at; ${lib.BOX_RAY} void main() { gl_FragColor = vec4( boxRay( at, vec3( 0., 0., 1. ), vec3( -1. ), vec3( 1. ), vec3( 0. ) ) * .5 + .5, 1. ); }` }))); return c.slice(0, 3).map(v => v / 127.5 - 1); };
+    const glass = quad(mirror); return { inside: aim(.5, 0, 0), outside: aim(1.2, 0, 0), pairs, plain, lit, twice, under: read(glass, 24, 16), beside: read(glass, 6, 16) };
   });
   for (const [ours, theirs] of got.pairs) ours.forEach((v, k) => assert.ok(Math.abs(v - theirs[k]) <= 1, `${ours} and ${theirs}`));
   assert.ok(got.pairs[0][0][0] > 60); assert.deepEqual(got.pairs[4][0], [0, 0, 0]);
   got.lit.forEach((v, k) => assert.ok(v - got.plain[k] < 40, `only a faint sheen: ${got.plain}, then ${got.lit}`)); assert.ok(got.twice[0] > 120, 'three.js alone would light it again');
   assert.ok(got.under[0] > 150 && got.beside[0] < 30, `the reflection sits opposite the thing: ${got.under} and ${got.beside}`);
+  for (const [name, want] of [['inside', [.447, 0, .894]], ['outside', [.999, 0, .042]]]) got[name].forEach((v, k) => assert.ok(Math.abs(v - want[k]) < .02, `${name}: ${got[name]}`));
   assert.deepEqual(errors, []); console.log('ok   picture');
 });

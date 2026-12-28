@@ -6,8 +6,8 @@ import { swap } from './lights.js';
 /** For your own shaders: where to look in a capture taken at `from`, for a ray that leaves `at` in a room from `low` to `high`. */
 export const BOX_RAY = /* glsl */`
 vec3 boxRay( vec3 at, vec3 ray, vec3 low, vec3 high, vec3 from ) {
-  at = clamp( at, low + .01, high - .01 ); vec3 wall = max( ( high - at ) / ray, ( low - at ) / ray );
-  return normalize( at + ray * min( min( wall.x, wall.y ), wall.z ) - from );
+  ray = mix( ray, vec3( 1e-5 ), lessThan( abs( ray ), vec3( 1e-5 ) ) ); vec3 wall = max( ( high - at ) / ray, ( low - at ) / ray );
+  return normalize( at + ray * max( min( min( wall.x, wall.y ), wall.z ), .05 ) - from ); // from outside the room, about where it is
 }
 `;
 const BOX = BOX_RAY + /* glsl */`
