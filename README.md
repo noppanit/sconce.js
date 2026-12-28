@@ -1,13 +1,39 @@
-# sconce.js
+<div align="center">
+  <a href="https://noppanit.github.io/sconce.js/demo/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+      <img src="assets/logo-light.svg" alt="sconce.js" height="96">
+    </picture>
+  </a>
 
-**Baked lights you can switch.** Path-traced light looks real but is frozen into the picture. This keeps the look, and lets you turn each light on and off, dim it and change its colour, live in three.js.
+  <h3>Baked lights you can switch, for three.js</h3>
 
-![The same room by day, by night, and in neon](demo/demo.jpg)
+  [![Tests](https://github.com/noppanit/sconce.js/actions/workflows/tests.yml/badge.svg)](https://github.com/noppanit/sconce.js/actions/workflows/tests.yml)
+  [![Release](https://img.shields.io/github/v/release/noppanit/sconce.js?color=b8701a)](https://github.com/noppanit/sconce.js/releases)
+  [![three.js r180 and newer](https://img.shields.io/badge/three.js-r180%2B-211a14)](https://threejs.org)
+  [![Blender 5.0 and newer](https://img.shields.io/badge/Blender-5.0%2B-e87d0d)](https://www.blender.org)
+  [![TypeScript types included](https://img.shields.io/badge/types-included-3178c6)](src/index.d.ts)
+  [![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache_2.0-4c8a3f)](LICENSE)
+
+  **[Live demo](https://noppanit.github.io/sconce.js/demo/)** · [Get started](#use-it) · [Options](#options) · [Limits](#good-to-know) · [Contribute](CONTRIBUTING.md)
+
+  <a href="https://noppanit.github.io/sconce.js/demo/"><img src="assets/switching.webp" alt="One room fading from daylight to lamplight to neon" width="840"></a>
+</div>
+
+Path-traced light looks real, but it is frozen into the picture. sconce.js keeps the look and lets you turn each light on and off, dim it and change its colour, live in the browser.
+
+## Why
 
 - **Real light.** Blender traces every light once, with all its bounces and soft shadows. Light adds up, so any mix of the lights you baked looks as it would if you baked that mix.
 - **Real reflections.** Your own materials keep their roughness, metal and normal maps, and reflect the room around them.
 - **Cheap.** No live lights or shadows. Each light adds one texture read, and at rest the scene is not drawn at all.
 - **Sharp.** When nothing moves, 32 slightly shifted frames are averaged into one clean picture.
+
+```
+daytime  =  sun × 1  +  lamp × 0    +  neon × 0
+evening  =  sun × 0  +  lamp × 1    +  neon × 0
+party    =  sun × 0  +  lamp × 0.3  +  neon × 1
+```
 
 ## Use it
 
@@ -18,7 +44,7 @@ npm install noppanit/sconce.js three
 blender -b room.blend -P node_modules/sconce/blender/bake.py -- --out public/room
 ```
 
-On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/MacOS/Blender` instead. The bake warns about colours and patterns that a glTF file cannot carry, and stops with a reason if something is wrong.
+On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/MacOS/Blender` instead. On a Linux server without a graphics card, first `apt install libegl1 libegl-mesa0 libgl1-mesa-dri`. The bake warns about colours and patterns that a glTF file cannot carry, and stops with a reason if something is wrong.
 
 **2. Show.** This works as it is with [Vite](https://vite.dev) and most other bundlers, which serve `public/` at `/`. Without a bundler, use an import map, as the [demo page](demo/index.html) does.
 
@@ -120,15 +146,12 @@ renderer.setAnimationLoop(() => still.draw(camera, () => renderer.render(scene, 
 - WebGL only. WebGPU is not supported yet.
 - Memory: a 2048 picture takes 16 MB per light on the graphics card, and as much in ordinary memory.
 
-## Work on it
+## Contributing
 
-```bash
-npm install
-npm run demo          # the demo room, on http://127.0.0.1:8080/demo/
-npm test              # needs Chrome
-npm run test:blender  # needs Blender
-```
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to run the demo and the tests, and [CHANGELOG.md](CHANGELOG.md) what has changed.
 
 The demo room is made up, by [`demo/room.py`](demo/room.py). To build a room at real size with furniture that fits, see [floor-is-lava](https://github.com/noppanit/floor-is-lava).
 
-Apache 2.0
+## Licence
+
+[Apache 2.0](LICENSE)

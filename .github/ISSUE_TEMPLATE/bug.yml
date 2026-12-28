@@ -1,0 +1,19 @@
+name: Something is wrong
+description: The bake fails, or the room looks wrong in the browser
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: What happened, and what did you expect?, description: "A picture from Blender next to one from the browser helps a lot."}
+    validations: {required: true}
+  - type: textarea
+    id: how
+    attributes: {label: How can it be repeated?, description: "The smallest scene or code that shows it. Please leave out anything private."}
+    validations: {required: true}
+  - type: input
+    id: versions
+    attributes: {label: Versions, placeholder: "sconce 0.1.0, three 0.180, Blender 5.2, Chrome on macOS"}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: Messages from the bake or the browser console, render: text}

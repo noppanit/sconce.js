@@ -350,6 +350,7 @@ def denoised(image, folder):
         post.camera, post.render.engine, post.cycles.samples = camera, "CYCLES", 1
         post.render.resolution_x, post.render.resolution_y, post.render.resolution_percentage = *image.size, 100
         post.render.image_settings.file_format, post.render.image_settings.color_depth = "OPEN_EXR", "32"
+        post.render.compositor_device = "CPU"
         group.interface.new_socket(name="Image", in_out="OUTPUT", socket_type="NodeSocketColor")
         source, node, end = group.nodes.new("CompositorNodeImage"), group.nodes.new("CompositorNodeDenoise"), group.nodes.new("NodeGroupOutput")
         source.image = image

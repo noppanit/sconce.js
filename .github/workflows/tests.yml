@@ -23,5 +23,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # Blender's denoising step needs these, also without a graphics card.
+      - run: sudo apt-get update && sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
       - run: sudo snap install blender --classic
       - run: npm run test:blender

@@ -1,0 +1,11 @@
+name: Idea
+description: Something sconce.js could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes: {label: What are you trying to make?}
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes: {label: What would help?}
