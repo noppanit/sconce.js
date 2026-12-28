@@ -99,6 +99,8 @@ def warn(mat):
     # What Blender's glTF export understands on the way from an image or a number to the shader.
     carried = {"TEX_IMAGE", "TEX_COORD", "UVMAP", "MAPPING", "NORMAL_MAP", "SEPARATE_COLOR", "SEPRGB", "RGB", "VALUE", "REROUTE"}
     for shader in (n for n in shaders if n.type == "BSDF_PRINCIPLED"):
+        if shader.inputs["Alpha"].is_linked:
+            print(f'WARNING "{mat.name}": its Alpha comes from an image, so it counts as see-through and gets no baked light. Unlink Alpha if it is solid', flush=True)
         for name in ("Base Color", "Roughness", "Metallic", "Normal", "Emission Color"):
             other = sorted({n.type for n in upstream(shader.inputs[name])} - carried)
             if other:
@@ -204,12 +206,14 @@ def prepare(scene):
         if not ob.data.uv_layers:
             ob.data.uv_layers.new(name="UVMap")
     kept = [(ob, used_uvs(ob)) for ob in obs]       # read them all before any name changes
-    first = {}
+    copies = {}
     for ob, used in kept:
-        for slot in ob.material_slots:      # a material that two objects read through different UV sets becomes two
-            if slot.material and first.setdefault(slot.material, used[0]) != used[0]:
-                slot.material = slot.material.copy()
-                first[slot.material] = used[0]
+        for slot in ob.material_slots:      # a material that objects read through different UV sets becomes one for each set
+            if slot.material:
+                by_set = copies.setdefault(slot.material, {})
+                if used[0] not in by_set:
+                    by_set[used[0]] = slot.material.copy() if by_set else slot.material
+                slot.material = by_set[used[0]]
     for ob, used in kept:
         order_uvs(ob, used)
     for mat in sorted({s.material for ob in obs for s in ob.material_slots if s.material}, key=lambda m: m.name):
@@ -436,7 +440,7 @@ def main():
             raw[..., :3], raw[..., 3] = pad(raw[..., :3], filled), 1
             atlas.pixels.foreach_set(raw.ravel())
             atlas.update()
-            file = f"{name}.webp" if name.isascii() else f"_{i + 1}.webp"      # no switch name starts with _
+            file = f"{name}.webp" if name.isascii() else f"light_{i + 1}.webp"      # no switch name has a _
             lights.append({"name": name, "file": file, "scale": store(denoised(atlas, folder), args.out / file, args.quality)})
 
     # The room's walls, for reflections. Blender's z is up; the web's y is.

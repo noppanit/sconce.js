@@ -115,7 +115,7 @@ renderer.setAnimationLoop(() => still.draw(camera, () => renderer.render(scene, 
 - Colours made or adjusted by Blender's nodes (noise, wood, Hue/Saturation, Mix, Color Ramp) do not survive the trip to the web, as with any glTF file. Bake them to an image texture first; the script names each one.
 - An HDRI world lights the room, but the windows show only its average colour. For the picture itself, set `scene.background` before `loadRoom`.
 - At rest, changes to objects, materials, lights and the renderer's settings are noticed. If you change something inside your own shader, call `room.refresh()`.
-- See-through materials are not baked; they reflect the room.
+- See-through materials are not baked; they reflect the room. A material whose Alpha comes from an image counts as see-through, even if the image is solid: unlink it.
 - The whole room shares one picture per light. For a large house, bake each room to its own folder.
 - WebGL only. WebGPU is not supported yet.
 - Memory: a 2048 picture takes 16 MB per light on the graphics card, and as much in ordinary memory.

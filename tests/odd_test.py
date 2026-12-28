@@ -107,9 +107,11 @@ def uvs():
     tint.node_tree.links.new(look.outputs["Color"], change.inputs["Color"])
     tint.node_tree.links.new(change.outputs["Color"], end.inputs["Base Color"])
     cube((-1.2, 0, 1), 0.5, mat=tint)
-    # The same material on an object that calls its main set something else.
-    other = cube((0, 1.2, 1), 0.5, mat=mat)
-    other.name, other.data.uv_layers[0].name = "Other", "Colour"
+    tint.node_tree.links.new(look.outputs["Alpha"], end.inputs["Alpha"])
+    # The same material on objects that call their main set something else.
+    for name, y in (("Other", 1.2), ("Another", -1.2)):
+        other = cube((0, y, 1), 0.5, mat=mat)
+        other.name, other.data.uv_layers[0].name = name, "Colour"
     lamp("A")
 
 
@@ -220,6 +222,8 @@ with tempfile.TemporaryDirectory() as held:
     assert mat["pbrMetallicRoughness"]["baseColorTexture"].get("texCoord") == 2, mat
     assert sorted(a for a in part["attributes"] if a.startswith("TEXCOORD")) == ["TEXCOORD_0", "TEXCOORD_1", "TEXCOORD_2"], part
     assert 'WARNING "Tinted": Base Color is made or changed by Blender (HUE_SAT)' in done["uvs"][1], done["uvs"][1][-2000:]
+    assert 'WARNING "Tinted": its Alpha comes from an image' in done["uvs"][1]
+    assert len([m for m in head["materials"] if m["name"].startswith("Two")]) == 2, "one copy for each UV set"
     other = next(p for n in head["nodes"] if n["name"] == "Other" for p in head["meshes"][n["mesh"]]["primitives"])
     assert head["materials"][other["material"]]["pbrMetallicRoughness"]["baseColorTexture"].get("texCoord", 0) == 0, "the second object reads the wrong UV set"
     assert 'WARNING "Made": Base Color is made or changed by Blender (TEX_NOISE)' in done["uvs"][1] and 'WARNING "Two"' not in done["uvs"][1], done["uvs"][1][-2000:]
