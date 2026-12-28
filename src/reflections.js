@@ -24,12 +24,17 @@ export function useRoomBox(material, uniforms) {
   material.needsUpdate = true;
 }
 
+// One camera for each renderer: three.js keeps a picture for every camera that ever saw glass.
+const cameras = new WeakMap();
+
 /** Photograph the room in all directions from one spot. Dispose the result when a newer one replaces it. */
 export function captureRoom(renderer, scene, from, { size = 256, near = .05, far = 200 } = {}) {
   const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), blur = new THREE.PMREMGenerator(renderer);
+  const camera = cameras.get(renderer) ?? new THREE.CubeCamera(near, far, cube); cameras.set(renderer, camera);
+  camera.renderTarget = cube; for (const eye of camera.children) { eye.near = near; eye.far = far; eye.updateProjectionMatrix(); }
   const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel() };
   try {
-    const camera = new THREE.CubeCamera(near, far, cube); camera.position.copy(from); camera.update(renderer, scene);
+    camera.position.copy(from); camera.update(renderer, scene);
     return blur.fromCubemap(cube.texture);
   } finally { renderer.setRenderTarget(old.target, old.face, old.level); blur.dispose(); cube.dispose(); }
 }

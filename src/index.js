@@ -25,12 +25,12 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
 
   const box = { boxLow: { value: new THREE.Vector3(...notes.box[0]) }, boxHigh: { value: new THREE.Vector3(...notes.box[1]) }, boxFrom: { value: new THREE.Vector3() } };
   box.boxFrom.value.lerpVectors(box.boxLow.value, box.boxHigh.value, .5);
-  const reflecting = new Set(), glowing = [], sky = notes.sky && { name: notes.sky.light, color: new THREE.Color(...notes.sky.color) };
+  const reflecting = new Map(), glowing = [], sky = notes.sky && { name: notes.sky.light, color: new THREE.Color(...notes.sky.color) };
   /** Let something that is not in the bake, such as a chair you add, reflect the room and be lit by it. */
   const include = object => object.traverse(o => {
     if (!o.isMesh) return;
     for (const material of [o.material].flat()) if (material.isMeshStandardMaterial && !reflecting.has(material)) {
-      reflecting.add(material); useRoomBox(material, box); if (taken) { material.envMap = taken.texture; material.needsUpdate = true; }
+      reflecting.set(material, material.envMap); useRoomBox(material, box); if (taken) { material.envMap = taken.texture; material.needsUpdate = true; }
     }
   });
   let taken = null, stale = reflections, last, wasMoving = false, closed = false;
@@ -65,7 +65,7 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
     // Twice, so that metal, which is nothing but reflection, does not show up black in the other surfaces.
     for (let pass = taken ? 1 : 0; pass < 2; pass++) {
       const next = captureRoom(renderer, scene, box.boxFrom.value);
-      for (const material of reflecting) { if (!material.envMap) material.needsUpdate = true; material.envMap = next.texture; }
+      for (const material of reflecting.keys()) { if (!material.envMap) material.needsUpdate = true; material.envMap = next.texture; }
       taken?.dispose(); taken = next;
     }
   };
@@ -92,7 +92,7 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
       if (picture) picture.draw(camera, draw, busy || moving); else draw();
     },
     dispose() {
-      closed = true; renderer.domElement.removeEventListener('webglcontextrestored', lost); scene.remove(model); for (const material of reflecting) { material.envMap = null; material.needsUpdate = true; } if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); light.bakedLight.value.dispose();
+      closed = true; renderer.domElement.removeEventListener('webglcontextrestored', lost); scene.remove(model); for (const [material, own] of reflecting) { material.envMap = own; material.needsUpdate = true; } if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); light.bakedLight.value.dispose();
       model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } } });
     },
   };

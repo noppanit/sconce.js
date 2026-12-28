@@ -100,6 +100,16 @@ def uvs():
     made = shader(noise)
     noise.node_tree.links.new(noise.node_tree.nodes.new("ShaderNodeTexNoise").outputs["Color"], made.inputs["Base Color"])
     cube((1.2, 0, 1), 0.5, mat=noise)
+    tint = bpy.data.materials.new("Tinted")
+    end = shader(tint)
+    look, change = tint.node_tree.nodes.new("ShaderNodeTexImage"), tint.node_tree.nodes.new("ShaderNodeHueSaturation")
+    look.image = image
+    tint.node_tree.links.new(look.outputs["Color"], change.inputs["Color"])
+    tint.node_tree.links.new(change.outputs["Color"], end.inputs["Base Color"])
+    cube((-1.2, 0, 1), 0.5, mat=tint)
+    # The same material on an object that calls its main set something else.
+    other = cube((0, 1.2, 1), 0.5, mat=mat)
+    other.name, other.data.uv_layers[0].name = "Other", "Colour"
     lamp("A")
 
 
@@ -107,6 +117,7 @@ def names():
     lamp("ランプ")
     lamp("窓")
     lamp("Sky")
+    lamp("Light 2")
     world = bpy.context.scene.world = bpy.data.worlds.new("World")
     world.use_nodes = True
 
@@ -181,7 +192,9 @@ with tempfile.TemporaryDirectory() as held:
     base = brightness(held / "plain", "a")
     for name in ("hidden", "halfway"):
         assert abs(brightness(held / name, "a") / base - 1) < 0.03, f"{name}: {brightness(held / name, 'a')} and {base}"
-    assert lights["names"] == ["sky", "world", "ランプ", "窓"], lights["names"]
+    assert lights["names"] == ["light-2", "sky", "world", "ランプ", "窓"], lights["names"]
+    files = [l["file"] for l in json.loads((held / "names/room.json").read_text())["lights"]]
+    assert len(set(files)) == 5, f"two lights share a picture: {files}"
     assert json.loads((held / "names/room.json").read_text())["sky"]["light"] == "world"
 
     head, read = glb(held / "instances/room.glb")
@@ -202,10 +215,13 @@ with tempfile.TemporaryDirectory() as held:
     assert lights["mirrored"] == ["a", "held"]
 
     head, _ = glb(held / "uvs/room.glb")
-    mat = next(m for m in head["materials"] if m["name"] == "Two")
     part = next(p for n in head["nodes"] if n["name"] == "Two" for p in head["meshes"][n["mesh"]]["primitives"])
+    mat = head["materials"][part["material"]]
     assert mat["pbrMetallicRoughness"]["baseColorTexture"].get("texCoord") == 2, mat
     assert sorted(a for a in part["attributes"] if a.startswith("TEXCOORD")) == ["TEXCOORD_0", "TEXCOORD_1", "TEXCOORD_2"], part
-    assert 'WARNING "Made": Base Color is made by Blender (TEX_NOISE)' in done["uvs"][1] and 'WARNING "Two"' not in done["uvs"][1], done["uvs"][1][-2000:]
+    assert 'WARNING "Tinted": Base Color is made or changed by Blender (HUE_SAT)' in done["uvs"][1], done["uvs"][1][-2000:]
+    other = next(p for n in head["nodes"] if n["name"] == "Other" for p in head["meshes"][n["mesh"]]["primitives"])
+    assert head["materials"][other["material"]]["pbrMetallicRoughness"]["baseColorTexture"].get("texCoord", 0) == 0, "the second object reads the wrong UV set"
+    assert 'WARNING "Made": Base Color is made or changed by Blender (TEX_NOISE)' in done["uvs"][1] and 'WARNING "Two"' not in done["uvs"][1], done["uvs"][1][-2000:]
     print(f"ok   odd scenes: {len(CASES)}")
 sys.exit(0)

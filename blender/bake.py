@@ -20,6 +20,9 @@ import numpy as np
 from mathutils import Matrix
 
 
+OURS, MAIN = "bake-and-switch light", "bake-and-switch main"      # UV sets, by names nobody else uses
+
+
 def options():
     parser = argparse.ArgumentParser(prog="bake.py")
     parser.add_argument("--out", type=Path, required=True, help="folder for the web page")
@@ -93,11 +96,13 @@ def warn(mat):
     shaders = [n for n in upstream(end.inputs["Surface"]) if n.type.startswith("BSDF_") or n.type == "GROUP"]
     if any(n.type not in {"BSDF_PRINCIPLED", "BSDF_TRANSPARENT"} for n in shaders):
         print(f'WARNING "{mat.name}": only a Principled BSDF reaches the web page as it looks here', flush=True)
-    for shader in shaders:
-        for name in ("Base Color", "Roughness", "Metallic", "Normal"):
-            made = sorted({n.type for n in upstream(shader.inputs[name]) if n.type.startswith("TEX_") and n.type not in {"TEX_IMAGE", "TEX_COORD"}}) if shader.type == "BSDF_PRINCIPLED" else []
-            if made:
-                print(f'WARNING "{mat.name}": {name} is made by Blender ({", ".join(made)}) and will be plain in the web page. Bake it to an image texture first', flush=True)
+    # What Blender's glTF export understands on the way from an image or a number to the shader.
+    carried = {"TEX_IMAGE", "TEX_COORD", "UVMAP", "MAPPING", "NORMAL_MAP", "SEPARATE_COLOR", "SEPRGB", "RGB", "VALUE", "REROUTE"}
+    for shader in (n for n in shaders if n.type == "BSDF_PRINCIPLED"):
+        for name in ("Base Color", "Roughness", "Metallic", "Normal", "Emission Color"):
+            other = sorted({n.type for n in upstream(shader.inputs[name])} - carried)
+            if other:
+                print(f'WARNING "{mat.name}": {name} is made or changed by Blender ({", ".join(other)}) and may look different in the web page. Bake it to an image texture to be sure', flush=True)
 
 
 def used_uvs(ob):
@@ -109,7 +114,7 @@ def used_uvs(ob):
     return [first] + sorted({n for n in named if n in uvs and n != first})
 
 
-def order_uvs(ob, used, main="First"):
+def order_uvs(ob, used, main=MAIN):
     """Keep the UV sets in use, with ours second: glTF counts them in order and bake-and-switch reads the second."""
     uvs, kept = ob.data.uv_layers, {}
     for name in used:
@@ -117,7 +122,7 @@ def order_uvs(ob, used, main="First"):
         uvs[name].uv.foreach_get("vector", kept[name])
     while uvs:
         uvs.remove(uvs[0])
-    for name in [used[0], "Baked", *used[1:]]:
+    for name in [used[0], OURS, *used[1:]]:
         uvs.new(name=main if name == used[0] else name)
     for name, data in kept.items():
         uvs[main if name == used[0] else name].uv.foreach_set("vector", data)
@@ -127,7 +132,7 @@ def order_uvs(ob, used, main="First"):
                 if getattr(node, field, "") == used[0]:
                     setattr(node, field, main)
     uvs[main].active_render = True
-    uvs.active = uvs["Baked"]
+    uvs.active = uvs[OURS]
 
 
 def settle(ob, matrix):
@@ -198,7 +203,14 @@ def prepare(scene):
             ob.data.materials.append(bpy.data.materials.get("Plain") or bpy.data.materials.new("Plain"))
         if not ob.data.uv_layers:
             ob.data.uv_layers.new(name="UVMap")
-    for ob, used in [(ob, used_uvs(ob)) for ob in obs]:     # read them all before any name changes
+    kept = [(ob, used_uvs(ob)) for ob in obs]       # read them all before any name changes
+    first = {}
+    for ob, used in kept:
+        for slot in ob.material_slots:      # a material that two objects read through different UV sets becomes two
+            if slot.material and first.setdefault(slot.material, used[0]) != used[0]:
+                slot.material = slot.material.copy()
+                first[slot.material] = used[0]
+    for ob, used in kept:
         order_uvs(ob, used)
     for mat in sorted({s.material for ob in obs for s in ob.material_slots if s.material}, key=lambda m: m.name):
         warn(mat)
@@ -296,8 +308,8 @@ def join(obs):
     if len(obs) > 1:
         bpy.ops.object.join()
     uvs = obs[0].data.uv_layers
-    uvs["First"].active_render = True
-    uvs.active = uvs["Baked"]
+    uvs[MAIN].active_render = True
+    uvs.active = uvs[OURS]
     return obs[0]
 
 
@@ -424,7 +436,7 @@ def main():
             raw[..., :3], raw[..., 3] = pad(raw[..., :3], filled), 1
             atlas.pixels.foreach_set(raw.ravel())
             atlas.update()
-            file = f"{name}.webp" if name.isascii() else f"light-{i + 1}.webp"
+            file = f"{name}.webp" if name.isascii() else f"_{i + 1}.webp"      # no switch name starts with _
             lights.append({"name": name, "file": file, "scale": store(denoised(atlas, folder), args.out / file, args.quality)})
 
     # The room's walls, for reflections. Blender's z is up; the web's y is.

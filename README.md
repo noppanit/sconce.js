@@ -18,7 +18,7 @@ npm install bake-and-switch three
 blender -b room.blend -P node_modules/bake-and-switch/blender/bake.py -- --out public/room
 ```
 
-On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/MacOS/Blender` instead. The bake prints a warning for anything that will look different in the web page, and stops with a reason if something is wrong.
+On a Mac, if `blender` is not found, write `/Applications/Blender.app/Contents/MacOS/Blender` instead. The bake warns about colours and patterns that a glTF file cannot carry, and stops with a reason if something is wrong.
 
 **2. Show.** This works as it is with [Vite](https://vite.dev) and most other bundlers, which serve `public/` at `/`. Without a bundler, use an import map, as the [demo page](demo/index.html) does.
 
@@ -112,7 +112,7 @@ renderer.setAnimationLoop(() => still.draw(camera, () => renderer.render(scene, 
 
 - Baked shadows stay where they were baked. Things you add or move get no baked shadow.
 - Reflections come from one capture in the middle of the room, so they are soft and approximate close up. There are no exact mirrors.
-- Colours made by Blender itself (noise, wood, gradients) do not survive the trip to the web, as with any glTF file. Bake them to an image texture first; the script names each one.
+- Colours made or adjusted by Blender's nodes (noise, wood, Hue/Saturation, Mix, Color Ramp) do not survive the trip to the web, as with any glTF file. Bake them to an image texture first; the script names each one.
 - An HDRI world lights the room, but the windows show only its average colour. For the picture itself, set `scene.background` before `loadRoom`.
 - At rest, changes to objects, materials, lights and the renderer's settings are noticed. If you change something inside your own shader, call `room.refresh()`.
 - See-through materials are not baked; they reflect the room.
