@@ -5,7 +5,7 @@ import { BOX_RAY, captureRoom, captureSteps, forgetCaptures, useRoomBox } from '
 import { createStill } from './still.js';
 import { deviceTextureLimit, limitTextures, shrinkImage, textureLimit, uploadGently } from './textures.js';
 
-export { BOX_RAY, captureRoom, captureSteps, createStill, deviceTextureLimit, limitTextures, shrinkImage, stackPictures, Switches, textureLimit, uploadGently, useBakedLight, useRoomBox };
+export { BOX_RAY, captureRoom, captureSteps, createStill, deviceTextureLimit, forgetCaptures, limitTextures, shrinkImage, stackPictures, Switches, textureLimit, uploadGently, useBakedLight, useRoomBox };
 
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 

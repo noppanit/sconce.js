@@ -212,6 +212,7 @@ await uploadGently(renderer, texture);
 | `Switches` | light strengths that fade, with a `Vector3` for each to use as a shader uniform. A colour may be `[r, g, b]` in linear light |
 | `captureRoom(renderer, scene, from)` | what is seen from one spot, blurred for every roughness |
 | `captureSteps(renderer, scene, from)` | the same in seven steps, one for each `next()`, to spread over frames |
+| `forgetCaptures(renderer)` | frees what captures share, when you need no more of them |
 | `BOX_RAY` | GLSL that aims a reflection at the room's walls |
 | `useBakedLight`, `useRoomBox` | add the light or the reflections to one material |
 

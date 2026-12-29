@@ -72,7 +72,9 @@ const lanes = new WeakMap();
 export async function uploadGently(renderer, texture, { rows = 128, budget = 5, frame = nextFrame } = {}) {
   if (!(rows >= 1)) throw new Error(`rows has to be 1 or more, not ${rows}`);
   const lane = lanes.get(renderer) ?? { turn: Promise.resolve(), start: -Infinity }; lanes.set(renderer, lane);
-  const sent = lane.turn.then(() => send(renderer, texture, Math.floor(rows), budget, frame, lane));
+  let gone = false; const drop = () => { gone = true; }; texture.addEventListener?.('dispose', drop);
+  // One that was let go while it waited is not sent: nobody would free it again.
+  const sent = lane.turn.then(() => gone ? undefined : send(renderer, texture, Math.floor(rows), budget, frame, lane)).finally(() => texture.removeEventListener?.('dispose', drop));
   lane.turn = sent.catch(() => {}); // the next one goes ahead all the same
   return sent;
 }

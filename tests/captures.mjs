@@ -16,10 +16,13 @@ await withPage('tests/picture.html', async (page, errors) => {
     const a = lib.captureSteps(renderer, scene, at, { size: 64 }), b = lib.captureSteps(renderer, scene, new THREE.Vector3(1, 1, 1), { size: 64, far: 9 }); let step;
     do { step = a.next(); b.next(); count++; kept &&= renderer.getRenderTarget() === own && renderer.xr.enabled === false; } while (!step.done);
     renderer.setRenderTarget(null); const x = pixels(whole), y = pixels(step.value), worst = x.reduce((m, v, i) => Math.max(m, Math.abs(v - y[i])), 0);
-    const held = renderer.info.memory.textures, given = lib.captureSteps(renderer, scene, at, { size: 64 }); given.next(); given.next(); given.return();
+    const held = renderer.info.memory.textures, given = lib.captureSteps(renderer, scene, at, { size: 64 }); given.next(); given.next(); given.return(); const again = linked - first, left = renderer.info.memory.textures - held;
+    // Opening and closing rooms in one page: glass makes three.js keep a picture for every camera it meets.
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), new THREE.MeshPhysicalMaterial({ transmission: 1 })); pane.position.z = -1; scene.add(pane);
+    const round = () => { lib.captureRoom(renderer, scene, at, { size: 64 }).dispose(); lib.forgetCaptures(renderer); return renderer.info.memory.textures; }; const once = round(); round(); const rounds = round() - once;
     let error = 0; for (let e; (e = gl.getError());) error = e;
-    return { count, kept, worst, bright: new Set(x).size, again: linked - first, left: renderer.info.memory.textures - held, error };
+    return { count, kept, worst, bright: new Set(x).size, again, left, rounds, error };
   });
-  assert.ok(got.bright > 5); const { bright, ...rest } = got; assert.deepEqual(rest, { count: 7, kept: true, worst: 0, again: 0, left: 0, error: 0 });
+  assert.ok(got.bright > 5); const { bright, ...rest } = got; assert.deepEqual(rest, { count: 7, kept: true, worst: 0, again: 0, left: 0, rounds: 0, error: 0 });
   assert.deepEqual(errors, []); console.log('ok   captures');
 });

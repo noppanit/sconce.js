@@ -32,13 +32,14 @@ export function useRoomBox(material, uniforms) {
 const cameras = new WeakMap();
 // And one blur: made anew for each capture, its shaders have to be built again every time, which takes longer than the rest.
 const blurs = new WeakMap();
-/** Let go of what captures keep between them. The next capture makes it again. */
-export function forgetCaptures(renderer) { blurs.get(renderer)?.dispose(); blurs.delete(renderer); cameras.delete(renderer); }
+/** Free the graphics memory that captures share. The next capture makes it again. The camera stays, for the reason above. */
+export function forgetCaptures(renderer) { blurs.get(renderer)?.dispose(); blurs.delete(renderer); }
 
 /**
  * Photograph the room in all directions from one spot, a side at a time: a generator that does one of its seven steps for
  * each call of next(), and returns the result with the last. Taking all of them in one frame can hold up drawing for long
- * enough to feel. Between steps everything is as it was, and return() gives up without leaving anything behind.
+ * enough to feel. Between steps everything is as it was, and return() gives up without leaving anything behind. Do that and
+ * start again if the graphics restart half way: the sides taken before are gone.
  */
 export function* captureSteps(renderer, scene, from, { size = 256, near = .05, far = 200 } = {}) {
   const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), at = new THREE.Vector3().copy(from);
@@ -56,7 +57,9 @@ export function* captureSteps(renderer, scene, from, { size = 256, near = .05, f
         if (camera.coordinateSystem !== renderer.coordinateSystem) { camera.coordinateSystem = renderer.coordinateSystem; camera.updateCoordinateSystem(); }
         const eye = camera.children[side]; eye.near = near; eye.far = far; eye.updateProjectionMatrix();
         camera.position.copy(at); camera.updateMatrixWorld();
-        renderer.setRenderTarget(cube, side); renderer.render(scene, eye);
+        renderer.setRenderTarget(cube, side);
+        if (renderer.state.buffers.depth.getReversed?.() && !renderer.autoClear) renderer.clearDepth(); // as three.js' own CubeCamera does
+        renderer.render(scene, eye);
       });
       yield;
     }
