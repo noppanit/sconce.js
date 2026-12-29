@@ -50,7 +50,7 @@ No install, no Blender. Copy this into a file called `index.html` and double-cli
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.2.0/src/index.js"
+  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.3.0/src/index.js"
 } }
 </script>
 
@@ -70,7 +70,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0.1, 0.95, -0.6);
 
 // A finished room to play with. Later, put the folder of your own room here.
-const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.2.0/demo/room', { renderer, scene });
+const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.3.0/demo/room', { renderer, scene });
 
 // One button for every light.
 for (const name of room.lights) {
@@ -203,7 +203,7 @@ const room = await loadRoom('/room', { renderer, scene, loader });
 await uploadGently(renderer, texture);
 ```
 
-`limitTextures` works on the pictures in the model, not on the baked lights: choose their size with `--size`. KTX2 pictures are left as they are. `uploadGently` spreads out pictures loaded as an `ImageBitmap`, as `GLTFLoader` does in most browsers; others are sent in one go.
+`limitTextures` works on the pictures in the model, not on the baked lights: choose their size with `--size`. KTX2 pictures are left as they are. `uploadGently` spreads out pictures loaded as an `ImageBitmap`, as `GLTFLoader` does in most browsers; others are sent in one go. Pictures asked for together take turns and share the time.
 
 **The parts, for a room you baked yourself**
 
@@ -211,6 +211,7 @@ await uploadGently(renderer, texture);
 |---|---|
 | `Switches` | light strengths that fade, with a `Vector3` for each to use as a shader uniform. A colour may be `[r, g, b]` in linear light |
 | `captureRoom(renderer, scene, from)` | what is seen from one spot, blurred for every roughness |
+| `captureSteps(renderer, scene, from)` | the same in seven steps, one for each `next()`, to spread over frames |
 | `BOX_RAY` | GLSL that aims a reflection at the room's walls |
 | `useBakedLight`, `useRoomBox` | add the light or the reflections to one material |
 

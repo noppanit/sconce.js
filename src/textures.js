@@ -62,20 +62,30 @@ export function limitTextures(loader, limit) {
 }
 
 const nextFrame = () => new Promise(requestAnimationFrame);
+const lanes = new WeakMap();
 
 /**
  * Send a picture to the graphics chip a few rows at a time over several frames. All at once, a large one holds up
- * drawing for long enough to feel. Nothing may draw with the texture until this is done.
+ * drawing for long enough to feel. Nothing may draw with the texture until this is done. Pictures sent to one renderer
+ * take turns, in the order they were asked for, and share `budget`: the milliseconds a frame may spend on them.
  */
 export async function uploadGently(renderer, texture, { rows = 128, budget = 5, frame = nextFrame } = {}) {
   if (!(rows >= 1)) throw new Error(`rows has to be 1 or more, not ${rows}`);
-  rows = Math.floor(rows);
+  const lane = lanes.get(renderer) ?? { turn: Promise.resolve(), start: -Infinity }; lanes.set(renderer, lane);
+  const sent = lane.turn.then(() => send(renderer, texture, Math.floor(rows), budget, frame, lane));
+  lane.turn = sent.catch(() => {}); // the next one goes ahead all the same
+  return sent;
+}
+
+async function send(renderer, texture, rows, budget, frame, lane) {
+  // `start` is when this frame's sending began, whichever picture it was for.
+  const pause = async () => { await frame(); lane.start = performance.now(); }, room = async () => { if (performance.now() - lane.start > budget) await pause(); };
   const { image, source } = texture, { state } = renderer, gl = renderer.getContext(), handle = () => renderer.properties.get(texture).__webglTexture;
   const plain = typeof ImageBitmap !== 'undefined' && image instanceof ImageBitmap && texture.version > 0 && !texture.mipmaps.length
     && texture.format === THREE.RGBAFormat && texture.type === THREE.UnsignedByteType && !texture.internalFormat;
   // Others are small, or need the renderer to convert or turn them first.
   if (!plain || image.height <= rows || Math.max(image.width, image.height) > renderer.capabilities.maxTextureSize || handle()) {
-    renderer.initTexture(texture); await frame(); return;
+    await room(); renderer.initTexture(texture); return;
   }
   // Without its data, this only makes room for the picture.
   source.dataReady = false;
@@ -83,9 +93,8 @@ export async function uploadGently(renderer, texture, { rows = 128, budget = 5, 
   const target = handle();
   // Newer versions of three.js remember these settings, so they have to hear about a change.
   const set = (name, value) => state.pixelStorei ? state.pixelStorei(name, value) : gl.pixelStorei(name, value);
-  let start = performance.now();
   for (let y = 0; y < image.height; y += rows) {
-    if (performance.now() - start > budget) { await frame(); start = performance.now(); }
+    await room();
     if (handle() !== target || gl.isContextLost()) return; // let go, or graphics restarted: the renderer sends the whole picture itself
     state.activeTexture(gl.TEXTURE0); state.bindTexture(gl.TEXTURE_2D, target);
     set(gl.UNPACK_FLIP_Y_WEBGL, false); set(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -94,8 +103,9 @@ export async function uploadGently(renderer, texture, { rows = 128, budget = 5, 
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, image.width, Math.min(rows, image.height - y), gl.RGBA, gl.UNSIGNED_BYTE, image);
     set(gl.UNPACK_SKIP_ROWS, 0); state.unbindTexture();
   }
-  await frame();
-  if (handle() !== target || gl.isContextLost() || !texture.generateMipmaps) return;
+  if (!texture.generateMipmaps) return;
+  await pause();
+  if (handle() !== target || gl.isContextLost()) return;
   state.activeTexture(gl.TEXTURE0); state.bindTexture(gl.TEXTURE_2D, target); gl.generateMipmap(gl.TEXTURE_2D); state.unbindTexture();
-  await frame();
+  lane.start = -Infinity; // the graphics chip is busy with that for longer than the clock here shows
 }

@@ -30,16 +30,41 @@ export function useRoomBox(material, uniforms) {
 
 // One camera for each renderer: three.js keeps a picture for every camera that ever saw glass.
 const cameras = new WeakMap();
+// And one blur: made anew for each capture, its shaders have to be built again every time, which takes longer than the rest.
+const blurs = new WeakMap();
+/** Let go of what captures keep between them. The next capture makes it again. */
+export function forgetCaptures(renderer) { blurs.get(renderer)?.dispose(); blurs.delete(renderer); cameras.delete(renderer); }
 
-/** Photograph the room in all directions from one spot. Dispose the result when a newer one replaces it. */
-export function captureRoom(renderer, scene, from, { size = 256, near = .05, far = 200 } = {}) {
-  const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), blur = new THREE.PMREMGenerator(renderer);
+/**
+ * Photograph the room in all directions from one spot, a side at a time: a generator that does one of its seven steps for
+ * each call of next(), and returns the result with the last. Taking all of them in one frame can hold up drawing for long
+ * enough to feel. Between steps everything is as it was, and return() gives up without leaving anything behind.
+ */
+export function* captureSteps(renderer, scene, from, { size = 256, near = .05, far = 200 } = {}) {
+  const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), at = new THREE.Vector3().copy(from);
+  const blur = blurs.get(renderer) ?? new THREE.PMREMGenerator(renderer); blurs.set(renderer, blur);
   const camera = cameras.get(renderer) ?? new THREE.CubeCamera(near, far, cube); cameras.set(renderer, camera);
-  camera.renderTarget = cube; for (const eye of camera.children) { eye.near = near; eye.far = far; eye.updateProjectionMatrix(); }
-  const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), xr: renderer.xr.enabled };
+  const alone = work => {
+    const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), xr: renderer.xr.enabled };
+    try { renderer.xr.enabled = false; return work(); } // in a headset these are still ordinary pictures
+    finally { renderer.setRenderTarget(old.target, old.face, old.level); renderer.xr.enabled = old.xr; }
+  };
   try {
-    renderer.xr.enabled = false; // in a headset these are still ordinary pictures
-    camera.position.copy(from); camera.update(renderer, scene);
-    return blur.fromCubemap(cube.texture);
-  } finally { renderer.setRenderTarget(old.target, old.face, old.level); renderer.xr.enabled = old.xr; blur.dispose(); cube.dispose(); }
+    for (let side = 0; side < 6; side++) {
+      alone(() => {
+        // Another capture may have used the camera since the last step.
+        if (camera.coordinateSystem !== renderer.coordinateSystem) { camera.coordinateSystem = renderer.coordinateSystem; camera.updateCoordinateSystem(); }
+        const eye = camera.children[side]; eye.near = near; eye.far = far; eye.updateProjectionMatrix();
+        camera.position.copy(at); camera.updateMatrixWorld();
+        renderer.setRenderTarget(cube, side); renderer.render(scene, eye);
+      });
+      yield;
+    }
+    return alone(() => blur.fromCubemap(cube.texture));
+  } finally { cube.dispose(); }
+}
+
+/** The same in one go. Dispose the result when a newer one replaces it. */
+export function captureRoom(renderer, scene, from, options) {
+  const steps = captureSteps(renderer, scene, from, options); let step; do step = steps.next(); while (!step.done); return step.value;
 }

@@ -54,6 +54,8 @@ export function useRoomBox(material: Material, uniforms: { boxLow: { value: Vect
 export const BOX_RAY: string;
 export function stackPictures(images: ImageBitmap[]): DataArrayTexture;
 export function captureRoom(renderer: WebGLRenderer, scene: Scene, from: Vector3, options?: { size?: number; near?: number; far?: number }): WebGLRenderTarget;
+/** The same in seven steps, one for each call of next(), to spread over frames. The last returns the result; return() gives up. */
+export function captureSteps(renderer: WebGLRenderer, scene: Scene, from: Vector3, options?: { size?: number; near?: number; far?: number }): Generator<void, WebGLRenderTarget, void>;
 
 /** The widest picture a device like this should hold; Infinity where any size is fine. */
 export function textureLimit(device?: { deviceMemory?: number; coarsePointer?: boolean; screenWidth?: number; screenHeight?: number; maxTextureSize?: number }): number;
@@ -63,5 +65,5 @@ export function deviceTextureLimit(renderer: WebGLRenderer): number;
 export function limitTextures(loader: GLTFLoader, limit: number): GLTFLoader;
 /** A copy of the picture at most `limit` wide and high, or the picture itself if it already fits. */
 export function shrinkImage<T extends ImageBitmap | HTMLImageElement | HTMLCanvasElement>(image: T, limit: number): Promise<T | ImageBitmap | HTMLCanvasElement>;
-/** Send a texture to the graphics card over several frames. Do not draw with it until this is done. `budget` is in milliseconds a frame. */
+/** Send a texture to the graphics card over several frames. Do not draw with it until this is done. `budget` is in milliseconds a frame, shared by all that are sent to one renderer. */
 export function uploadGently(renderer: WebGLRenderer, texture: Texture, options?: { rows?: number; budget?: number; frame?: () => Promise<unknown> }): Promise<void>;

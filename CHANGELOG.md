@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); before 1.0, a minor version may change how things are called.
 
+## 0.3.0
+
+- `captureSteps` takes a capture a side at a time, so that renewing several reflections does not hold up drawing.
+- Captures share one blur, so its shaders are no longer built again for each of them.
+- Pictures sent with `uploadGently` take turns and share the budget. Before, each had its own, so many at once still stuttered.
+
 ## 0.2.0
 
 - Lighter pictures for phones and computers with little memory: `limitTextures` scales a model's pictures down as they load, and `deviceTextureLimit` says how far.

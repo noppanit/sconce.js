@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stackPictures, Switches, useBakedLight } from './lights.js';
-import { BOX_RAY, captureRoom, useRoomBox } from './reflections.js';
+import { BOX_RAY, captureRoom, captureSteps, forgetCaptures, useRoomBox } from './reflections.js';
 import { createStill } from './still.js';
 import { deviceTextureLimit, limitTextures, shrinkImage, textureLimit, uploadGently } from './textures.js';
 
-export { BOX_RAY, captureRoom, createStill, deviceTextureLimit, limitTextures, shrinkImage, stackPictures, Switches, textureLimit, uploadGently, useBakedLight, useRoomBox };
+export { BOX_RAY, captureRoom, captureSteps, createStill, deviceTextureLimit, limitTextures, shrinkImage, stackPictures, Switches, textureLimit, uploadGently, useBakedLight, useRoomBox };
 
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
@@ -93,7 +93,7 @@ export async function loadRoom(folder, { renderer, scene, loader = new GLTFLoade
       if (picture) picture.draw(camera, draw, busy || moving); else draw();
     },
     dispose() {
-      closed = true; renderer.domElement.removeEventListener('webglcontextrestored', lost); scene.remove(model); for (const [material, own] of reflecting) { material.envMap = own; material.needsUpdate = true; } if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); light.bakedLight.value.dispose();
+      closed = true; renderer.domElement.removeEventListener('webglcontextrestored', lost); scene.remove(model); for (const [material, own] of reflecting) { material.envMap = own; material.needsUpdate = true; } if (backdrop) { if (scene.background === backdrop) scene.background = null; backdrop.dispose(); } taken?.dispose(); picture?.dispose(); forgetCaptures(renderer); light.bakedLight.value.dispose();
       model.traverse(o => { if (o.isMesh) { o.geometry.dispose(); for (const m of [o.material].flat()) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } } });
     },
   };
