@@ -6,7 +6,9 @@ All notable changes are listed here. Versions follow [semantic versioning](https
 
 - `captureSteps` takes a capture a side at a time, so that renewing several reflections does not hold up drawing.
 - Captures share one blur, so its shaders are no longer built again for each of them.
+- `forgetCaptures` frees what captures share. Closing a room does it for you.
 - Pictures sent with `uploadGently` take turns and share the budget. Before, each had its own, so many at once still stuttered.
+- A picture that is let go while it waits to be sent is no longer sent.
 
 ## 0.2.0
 
