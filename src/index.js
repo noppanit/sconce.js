@@ -3,8 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { stackPictures, Switches, useBakedLight } from './lights.js';
 import { BOX_RAY, captureRoom, useRoomBox } from './reflections.js';
 import { createStill } from './still.js';
+import { deviceTextureLimit, limitTextures, shrinkImage, textureLimit, uploadGently } from './textures.js';
 
-export { BOX_RAY, captureRoom, createStill, stackPictures, Switches, useBakedLight, useRoomBox };
+export { BOX_RAY, captureRoom, createStill, deviceTextureLimit, limitTextures, shrinkImage, stackPictures, Switches, textureLimit, uploadGently, useBakedLight, useRoomBox };
 
 const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 

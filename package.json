@@ -1,6 +1,6 @@
 {
   "name": "sconce",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Baked lights you can switch: dim, colour and toggle path-traced light in three.js, with real reflections.",
   "type": "module",
   "exports": {

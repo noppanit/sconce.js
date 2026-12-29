@@ -22,7 +22,8 @@ npm run test:blender  # needs Blender
 | `src/lights.js` | adds up the baked lights in the shader, and the switches |
 | `src/reflections.js` | the capture of the room that surfaces reflect |
 | `src/still.js` | the sharper picture at rest |
-| `src/index.js` | `loadRoom`, which puts the three together |
+| `src/textures.js` | smaller pictures for small devices, sent without holding up a frame |
+| `src/index.js` | `loadRoom`, which puts the first three together |
 | `blender/bake.py` | bakes each light and writes the folder that `loadRoom` reads |
 | `demo/room.py` | makes the demo room |
 

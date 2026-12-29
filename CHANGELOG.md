@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [semantic versioning](https://semver.org); before 1.0, a minor version may change how things are called.
 
+## 0.2.0
+
+- Lighter pictures for phones and computers with little memory: `limitTextures` scales a model's pictures down as they load, and `deviceTextureLimit` says how far.
+- `uploadGently` sends a large picture to the graphics card over several frames, so that nothing stutters.
+
 ## 0.1.1
 
 - Reflections are aimed better on surfaces just outside the room's box.
