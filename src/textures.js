@@ -74,12 +74,12 @@ export async function uploadGently(renderer, texture, { rows = 128, budget = 5, 
   const lane = lanes.get(renderer) ?? { turn: Promise.resolve(), start: -Infinity }; lanes.set(renderer, lane);
   let gone = false; const drop = () => { gone = true; }; texture.addEventListener?.('dispose', drop);
   // One that was let go while it waited is not sent: nobody would free it again.
-  const sent = lane.turn.then(() => gone ? undefined : send(renderer, texture, Math.floor(rows), budget, frame, lane)).finally(() => texture.removeEventListener?.('dispose', drop));
+  const sent = lane.turn.then(() => gone ? undefined : send(renderer, texture, Math.floor(rows), budget, frame, lane, () => gone)).finally(() => texture.removeEventListener?.('dispose', drop));
   lane.turn = sent.catch(() => {}); // the next one goes ahead all the same
   return sent;
 }
 
-async function send(renderer, texture, rows, budget, frame, lane) {
+async function send(renderer, texture, rows, budget, frame, lane, gone) {
   // `start` is when this frame's sending began, whichever picture it was for.
   const pause = async () => { await frame(); lane.start = performance.now(); }, room = async () => { if (performance.now() - lane.start > budget) await pause(); };
   const { image, source } = texture, { state } = renderer, gl = renderer.getContext(), handle = () => renderer.properties.get(texture).__webglTexture;
@@ -87,7 +87,7 @@ async function send(renderer, texture, rows, budget, frame, lane) {
     && texture.format === THREE.RGBAFormat && texture.type === THREE.UnsignedByteType && !texture.internalFormat;
   // Others are small, or need the renderer to convert or turn them first.
   if (!plain || image.height <= rows || Math.max(image.width, image.height) > renderer.capabilities.maxTextureSize || handle()) {
-    await room(); renderer.initTexture(texture); return;
+    await room(); if (!gone()) renderer.initTexture(texture); return;
   }
   // Without its data, this only makes room for the picture.
   source.dataReady = false;

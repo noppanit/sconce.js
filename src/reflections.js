@@ -43,7 +43,6 @@ export function forgetCaptures(renderer) { blurs.get(renderer)?.dispose(); blurs
  */
 export function* captureSteps(renderer, scene, from, { size = 256, near = .05, far = 200 } = {}) {
   const cube = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType }), at = new THREE.Vector3().copy(from);
-  const blur = blurs.get(renderer) ?? new THREE.PMREMGenerator(renderer); blurs.set(renderer, blur);
   const camera = cameras.get(renderer) ?? new THREE.CubeCamera(near, far, cube); cameras.set(renderer, camera);
   const alone = work => {
     const old = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(), level: renderer.getActiveMipmapLevel(), xr: renderer.xr.enabled };
@@ -63,6 +62,8 @@ export function* captureSteps(renderer, scene, from, { size = 256, near = .05, f
       });
       yield;
     }
+    // Asked for only now, because it may have been let go since the first side.
+    const blur = blurs.get(renderer) ?? new THREE.PMREMGenerator(renderer); blurs.set(renderer, blur);
     return alone(() => blur.fromCubemap(cube.texture));
   } finally { cube.dispose(); }
 }

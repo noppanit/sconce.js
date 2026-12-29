@@ -20,9 +20,11 @@ await withPage('tests/picture.html', async (page, errors) => {
     // Opening and closing rooms in one page: glass makes three.js keep a picture for every camera it meets.
     const pane = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2), new THREE.MeshPhysicalMaterial({ transmission: 1 })); pane.position.z = -1; scene.add(pane);
     const round = () => { lib.captureRoom(renderer, scene, at, { size: 64 }).dispose(); lib.forgetCaptures(renderer); return renderer.info.memory.textures; }; const once = round(); round(); const rounds = round() - once;
+    // Let go while a capture is under way, as when one of two rooms is closed.
+    const spare = renderer.info.memory.geometries, late = lib.captureSteps(renderer, scene, at, { size: 64 }); lib.captureRoom(renderer, scene, at, { size: 64 }).dispose(); late.next(); lib.forgetCaptures(renderer); let end; do end = late.next(); while (!end.done); end.value.dispose(); lib.forgetCaptures(renderer); const midway = renderer.info.memory.geometries - spare;
     let error = 0; for (let e; (e = gl.getError());) error = e;
-    return { count, kept, worst, bright: new Set(x).size, again, left, rounds, error };
+    return { count, kept, worst, bright: new Set(x).size, again, left, rounds, midway, error };
   });
-  assert.ok(got.bright > 5); const { bright, ...rest } = got; assert.deepEqual(rest, { count: 7, kept: true, worst: 0, again: 0, left: 0, rounds: 0, error: 0 });
+  assert.ok(got.bright > 5); const { bright, ...rest } = got; assert.deepEqual(rest, { count: 7, kept: true, worst: 0, again: 0, left: 0, rounds: 0, midway: 0, error: 0 });
   assert.deepEqual(errors, []); console.log('ok   captures');
 });

@@ -60,7 +60,8 @@ await withPage('tests/picture.html', async page => {
       const maps = await Promise.all([0, 1, 2, 3].map(() => picture(detailed(600, 600)))), done = [];
       const all = await Promise.allSettled(maps.map((m, i) => lib.uploadGently(renderer, m, { budget: -1, frame: i === 1 ? bad : frame }).then(() => done.push(i)))); most = Math.max(most, sent);
       const [first, dropped] = await Promise.all([picture(detailed(600, 600)), picture(detailed(600, 600))]), held = renderer.info.memory.textures, both = [first, dropped].map(m => lib.uploadGently(renderer, m, { budget: -1, frame })); dropped.dispose(); await Promise.all(both); const kept = renderer.info.memory.textures - held;
-      renderer.dispose(); return { kept, most, done, how: all.map(r => r.status) };
+      const flat = new THREE.CanvasTexture(detailed(64, 64)), before = renderer.info.memory.textures; await lib.uploadGently(renderer, flat, { budget: -1, frame: async () => flat.dispose() }); const small = renderer.info.memory.textures - before;
+      renderer.dispose(); return { small, kept, most, done, how: all.map(r => r.status) };
     };
     // Kinds of texture that cannot go in strips have to look as usual, and one that is let go half way must do no harm.
     window.others = async () => {
@@ -89,7 +90,7 @@ await withPage('tests/picture.html', async page => {
     const got = await page.evaluate(a => window.strips(...a), [width, height]);
     assert.deepEqual([got.parts, got.resent, got.worst, got.later], [parts, 0, 0, 0], `${width} x ${height}: ${JSON.stringify(got)}`); assert.ok(got.frames >= parts - 1 && got.colours > 100);
   }
-  assert.deepEqual(await page.evaluate(() => window.together()), { kept: 1, most: 1, done: [0, 2, 3], how: ['fulfilled', 'rejected', 'fulfilled', 'fulfilled'] });
+  assert.deepEqual(await page.evaluate(() => window.together()), { small: 0, kept: 1, most: 1, done: [0, 2, 3], how: ['fulfilled', 'rejected', 'fulfilled', 'fulfilled'] });
   const { frames, ...rest } = await page.evaluate(() => window.others()); assert.deepEqual(rest, { half: 0, red: 0, canvas: 0, reused: 0, errors: 0 }); assert.equal(frames, 2, 'stops when the texture is let go');
 });
 console.log('Pictures: scaled to the device, and sent in strips without a trace.');
