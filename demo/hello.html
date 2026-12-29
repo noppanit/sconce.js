@@ -8,7 +8,7 @@
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/",
-  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.2.0/src/index.js"
+  "sconce": "https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.3.0/src/index.js"
 } }
 </script>
 
@@ -28,7 +28,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0.1, 0.95, -0.6);
 
 // A finished room to play with. Later, put the folder of your own room here.
-const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.2.0/demo/room', { renderer, scene });
+const room = await loadRoom('https://cdn.jsdelivr.net/gh/noppanit/sconce.js@v0.3.0/demo/room', { renderer, scene });
 
 // One button for every light.
 for (const name of room.lights) {
